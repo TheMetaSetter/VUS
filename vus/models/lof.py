@@ -1,7 +1,5 @@
-"""Local Outlier Factor (LOF). Implemented on scikit-learn library.
-"""
+"""Local Outlier Factor (LOF). Implemented on scikit-learn library."""
 # Author: Yue Zhao <zhaoy@cmu.edu>
-
 
 from __future__ import division
 from __future__ import print_function
@@ -77,7 +75,7 @@ class LOF(DetectorB):
         The number of parallel jobs to run for neighbors search.
         If ``-1``, then the number of jobs is set to the number of CPU cores.
         Affects only kneighbors and kneighbors_graph methods.
-    
+
     Attributes
     ----------
     decision_scores_ : numpy array of shape (n_samples,)
@@ -96,9 +94,17 @@ class LOF(DetectorB):
         binary outlier labels.
     """
 
-    def __init__(self, n_neighbors=20, algorithm='auto', leaf_size=30,
-                 metric='minkowski', p=2, metric_params=None,
-                 contamination=0.1, n_jobs=1):
+    def __init__(
+        self,
+        n_neighbors=20,
+        algorithm="auto",
+        leaf_size=30,
+        metric="minkowski",
+        p=2,
+        metric_params=None,
+        contamination=0.1,
+        n_jobs=1,
+    ):
         super(LOF, self).__init__(contamination=contamination)
         self.n_neighbors = n_neighbors
         self.algorithm = algorithm
@@ -107,43 +113,43 @@ class LOF(DetectorB):
         self.p = p
         self.metric_params = metric_params
         self.n_jobs = n_jobs
-        self.model_name = 'LOF'
+        self.model_name = "LOF"
 
-    
     def fit(self, X, y=None):
         """Fit detector. y is ignored in unsupervised methods.
-        
+
         Parameters
         ----------
         X : numpy array of shape (n_samples, n_features)
             The input samples (time series length). n_features corresponds to the subsequence length.
         y : Ignored
             Not used, present for API consistency by convention.
-        
+
         Returns
         -------
         self : object
             Fitted estimator.
         """
-        
+
         # validate inputs X and y (optional)
-        
-        try: 
+
+        try:
             X = check_array(X)
         except:
             X = X.reshape(-1, 1)
-        
-        X = check_array(X)
-        
 
-        self.detector_ = LocalOutlierFactor(n_neighbors=self.n_neighbors,
-                                            algorithm=self.algorithm,
-                                            leaf_size=self.leaf_size,
-                                            metric=self.metric,
-                                            p=self.p,
-                                            metric_params=self.metric_params,
-                                            contamination=self.contamination,
-                                            n_jobs=self.n_jobs)
+        X = check_array(X)
+
+        self.detector_ = LocalOutlierFactor(
+            n_neighbors=self.n_neighbors,
+            algorithm=self.algorithm,
+            leaf_size=self.leaf_size,
+            metric=self.metric,
+            p=self.p,
+            metric_params=self.metric_params,
+            contamination=self.contamination,
+            n_jobs=self.n_jobs,
+        )
         self.detector_.fit(X=X, y=y)
 
         # Invert decision_scores_. Outliers comes with higher outlier scores
@@ -163,14 +169,14 @@ class LOF(DetectorB):
         X : numpy array of shape (n_samples, n_features)
             The training input samples. Sparse matrices are accepted only
             if they are supported by the base estimator.
-        
+
         Returns
         -------
         anomaly_scores : numpy array of shape (n_samples,)
             The anomaly score of the input samples.
         """
 
-        check_is_fitted(self, ['decision_scores_', 'threshold_', 'labels_'])
+        check_is_fitted(self, ["decision_scores_", "threshold_", "labels_"])
 
         # Invert outlier scores. Outliers comes with higher outlier scores
         # noinspection PyProtectedMember

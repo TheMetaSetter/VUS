@@ -1,8 +1,6 @@
 # -*- coding: utf-8 -*-
-"""A set of utility functions to support outlier detection.
-"""
+"""A set of utility functions to support outlier detection."""
 # Author: Yinchen WU <yinchen@uchicago.edu>
-
 
 from __future__ import division
 from __future__ import print_function
@@ -31,6 +29,7 @@ import warnings
 MAX_INT = np.iinfo(np.int32).max
 MIN_INT = -1 * MAX_INT
 
+
 def pairwise_distances_no_broadcast(X, Y):
     """Utility function to calculate row-wise euclidean distance of two matrix.
     Different from pair-wise calculation, this function would not broadcast.
@@ -51,21 +50,23 @@ def pairwise_distances_no_broadcast(X, Y):
     Y = check_array(Y)
 
     if X.shape[0] != Y.shape[0] or X.shape[1] != Y.shape[1]:
-        raise ValueError("pairwise_distances_no_broadcast function receive"
-                         "matrix with different shapes {0} and {1}".format(
-            X.shape, Y.shape))
-        
+        raise ValueError(
+            "pairwise_distances_no_broadcast function receive"
+            "matrix with different shapes {0} and {1}".format(X.shape, Y.shape)
+        )
+
     euclidean_sq = np.square(Y - X)
     return np.sqrt(np.sum(euclidean_sq, axis=1)).ravel()
+
 
 def getSplit(X):
     """
     Randomly selects a split value from set of scalar data 'X'.
     Returns the split value.
-    
+
     Parameters
     ----------
-    X : array 
+    X : array
         Array of scalar values
     Returns
     -------
@@ -76,12 +77,13 @@ def getSplit(X):
     xmax = X.max()
     return np.random.uniform(xmin, xmax)
 
+
 def similarityScore(S, node, alpha):
     """
     Given a set of instances S falling into node and a value alpha >=0,
     returns for all element x in S the weighted similarity score between x
     and the centroid M of S (node.M)
-    
+
     Parameters
     ----------
     S : array  of instances
@@ -98,8 +100,10 @@ def similarityScore(S, node, alpha):
     d = np.shape(S)[1]
     if len(S) > 0:
         d = np.shape(S)[1]
-        U = (S-node.M)/node.Mstd # normalize using the standard deviation vector to the mean
-        U = (2)**(-alpha*(np.sum(U*U/d, axis=1)))
+        U = (
+            S - node.M
+        ) / node.Mstd  # normalize using the standard deviation vector to the mean
+        U = (2) ** (-alpha * (np.sum(U * U / d, axis=1)))
     else:
         U = 0
 
@@ -110,10 +114,10 @@ def EE(hist):
     """
     given a list of positive values as a histogram drawn from any information source,
     returns the empirical entropy of its discrete probability function.
-    
+
     Parameters
     ----------
-    hist: array 
+    hist: array
         histogram
     Returns
     -------
@@ -123,18 +127,18 @@ def EE(hist):
     h = np.asarray(hist, dtype=np.float64)
     if h.sum() <= 0 or (h < 0).any():
         return 0
-    h = h/h.sum()
-    return -(h*np.ma.log2(h)).sum()
+    h = h / h.sum()
+    return -(h * np.ma.log2(h)).sum()
 
 
 def weightFeature(s, nbins):
-    '''
-    Given a list of values corresponding to a feature dimension, returns a weight (in [0,1]) that is 
-    one minus the normalized empirical entropy, a way to characterize the importance of the feature dimension. 
-    
+    """
+    Given a list of values corresponding to a feature dimension, returns a weight (in [0,1]) that is
+    one minus the normalized empirical entropy, a way to characterize the importance of the feature dimension.
+
     Parameters
     ----------
-    s: array 
+    s: array
         list of scalar values corresponding to a feature dimension
     nbins: int
         the number of bins used to discretize the feature dimension using an histogram.
@@ -142,23 +146,23 @@ def weightFeature(s, nbins):
     -------
     float
         the importance weight for feature s.
-    '''
+    """
     if s.min() == s.max():
         return 0
     hist = np.histogram(s, bins=nbins, density=True)
     ent = EE(hist[0])
-    ent = ent/np.log2(nbins)
-    return 1-ent
+    ent = ent / np.log2(nbins)
+    return 1 - ent
 
 
 def walk_tree(forest, node, treeIdx, obsIdx, X, featureDistrib, depth=0, alpha=1e-2):
-    '''
+    """
     Recursive function that walks a tree from an already fitted forest to compute the path length
     of the new observations.
-    
+
     Parameters
     ----------
-    forest : DiFF_RF 
+    forest : DiFF_RF
         A fitted forest of DiFF trees
     node: DiFF Tree node
         the current node
@@ -166,18 +170,20 @@ def walk_tree(forest, node, treeIdx, obsIdx, X, featureDistrib, depth=0, alpha=1
         index of the tree that is being walked.
     obsIdx: array
         1D array of length n_obs. 1/0 if the obs has reached / has not reached the node.
-    X: nD array. 
+    X: nD array.
         array of observations/instances.
     depth: int
         current depth.
     Returns
     -------
     None
-    '''
+    """
 
     if isinstance(node, LeafNode):
         Xnode = X[obsIdx]
-        f = ((node.size+1)/forest.sample_size) / ((1+len(Xnode))/forest.XtestSize)
+        f = ((node.size + 1) / forest.sample_size) / (
+            (1 + len(Xnode)) / forest.XtestSize
+        )
         if alpha == 0:
             forest.LD[obsIdx, treeIdx] = 0
             forest.LF[obsIdx, treeIdx] = -f
@@ -186,24 +192,27 @@ def walk_tree(forest, node, treeIdx, obsIdx, X, featureDistrib, depth=0, alpha=1
             z = similarityScore(Xnode, node, alpha)
             forest.LD[obsIdx, treeIdx] = z
             forest.LF[obsIdx, treeIdx] = -f
-            forest.LDF[obsIdx, treeIdx] = z*f
+            forest.LDF[obsIdx, treeIdx] = z * f
 
     else:
-
         idx = (X[:, node.splitAtt] <= node.splitValue) * obsIdx
-        walk_tree(forest, node.left, treeIdx, idx, X, featureDistrib, depth + 1, alpha=alpha)
+        walk_tree(
+            forest, node.left, treeIdx, idx, X, featureDistrib, depth + 1, alpha=alpha
+        )
 
         idx = (X[:, node.splitAtt] > node.splitValue) * obsIdx
-        walk_tree(forest, node.right, treeIdx, idx, X, featureDistrib, depth + 1, alpha=alpha)
+        walk_tree(
+            forest, node.right, treeIdx, idx, X, featureDistrib, depth + 1, alpha=alpha
+        )
 
 
 def create_tree(X, featureDistrib, sample_size, max_height):
-    '''
+    """
     Creates an DiFF tree using a sample of size sample_size of the original data.
-        
+
     Parameters
     ----------
-    X: nD array. 
+    X: nD array.
         nD array with the observations. Dimensions should be (n_obs, n_features).
     sample_size: int
         Size of the sample from which a DiFF tree is built.
@@ -212,13 +221,20 @@ def create_tree(X, featureDistrib, sample_size, max_height):
     Returns
     -------
     a DiFF tree
-    '''
+    """
     rows = np.random.choice(len(X), sample_size, replace=False)
     featureDistrib = np.array(featureDistrib)
     return DiFF_Tree(max_height).fit(X[rows, :], featureDistrib)
 
-def check_parameter(param, low=MIN_INT, high=MAX_INT, param_name='',
-                    include_left=False, include_right=False):
+
+def check_parameter(
+    param,
+    low=MIN_INT,
+    high=MAX_INT,
+    param_name="",
+    include_left=False,
+    include_right=False,
+):
     """Check if an input is within the defined range.
     Parameters
     ----------
@@ -242,52 +258,58 @@ def check_parameter(param, low=MIN_INT, high=MAX_INT, param_name='',
 
     # param, low and high should all be numerical
     if not isinstance(param, (numbers.Integral, np.integer, np.float)):
-        raise TypeError('{param_name} is set to {param} Not numerical'.format(
-            param=param, param_name=param_name))
+        raise TypeError(
+            "{param_name} is set to {param} Not numerical".format(
+                param=param, param_name=param_name
+            )
+        )
 
     if not isinstance(low, (numbers.Integral, np.integer, np.float)):
-        raise TypeError('low is set to {low}. Not numerical'.format(low=low))
+        raise TypeError("low is set to {low}. Not numerical".format(low=low))
 
     if not isinstance(high, (numbers.Integral, np.integer, np.float)):
-        raise TypeError('high is set to {high}. Not numerical'.format(
-            high=high))
+        raise TypeError("high is set to {high}. Not numerical".format(high=high))
 
     # at least one of the bounds should be specified
     if low is MIN_INT and high is MAX_INT:
-        raise ValueError('Neither low nor high bounds is undefined')
+        raise ValueError("Neither low nor high bounds is undefined")
 
     # if wrong bound values are used
     if low > high:
-        raise ValueError(
-            'Lower bound > Higher bound')
+        raise ValueError("Lower bound > Higher bound")
 
     # value check under different bound conditions
     if (include_left and include_right) and (param < low or param > high):
         raise ValueError(
-            '{param_name} is set to {param}. '
-            'Not in the range of [{low}, {high}].'.format(
-                param=param, low=low, high=high, param_name=param_name))
+            "{param_name} is set to {param}. "
+            "Not in the range of [{low}, {high}].".format(
+                param=param, low=low, high=high, param_name=param_name
+            )
+        )
 
-    elif (include_left and not include_right) and (
-            param < low or param >= high):
+    elif (include_left and not include_right) and (param < low or param >= high):
         raise ValueError(
-            '{param_name} is set to {param}. '
-            'Not in the range of [{low}, {high}).'.format(
-                param=param, low=low, high=high, param_name=param_name))
+            "{param_name} is set to {param}. "
+            "Not in the range of [{low}, {high}).".format(
+                param=param, low=low, high=high, param_name=param_name
+            )
+        )
 
-    elif (not include_left and include_right) and (
-            param <= low or param > high):
+    elif (not include_left and include_right) and (param <= low or param > high):
         raise ValueError(
-            '{param_name} is set to {param}. '
-            'Not in the range of ({low}, {high}].'.format(
-                param=param, low=low, high=high, param_name=param_name))
+            "{param_name} is set to {param}. "
+            "Not in the range of ({low}, {high}].".format(
+                param=param, low=low, high=high, param_name=param_name
+            )
+        )
 
-    elif (not include_left and not include_right) and (
-            param <= low or param >= high):
+    elif (not include_left and not include_right) and (param <= low or param >= high):
         raise ValueError(
-            '{param_name} is set to {param}. '
-            'Not in the range of ({low}, {high}).'.format(
-                param=param, low=low, high=high, param_name=param_name))
+            "{param_name} is set to {param}. "
+            "Not in the range of ({low}, {high}).".format(
+                param=param, low=low, high=high, param_name=param_name
+            )
+        )
     else:
         return True
 
@@ -300,8 +322,7 @@ def check_detector(detector):
         Detector instance for which the check is performed.
     """
 
-    if not hasattr(detector, 'fit') or not hasattr(detector,
-                                                   'decision_function'):
+    if not hasattr(detector, "fit") or not hasattr(detector, "decision_function"):
         raise AttributeError("%s is not a detector instance." % (detector))
 
 
@@ -339,7 +360,9 @@ def standardizer(X, X_t=None, keep_scalar=False):
             raise ValueError(
                 "The number of input data feature should be consistent"
                 "X has {0} features and X_t has {1} features.".format(
-                    X.shape[1], X_t.shape[1]))
+                    X.shape[1], X_t.shape[1]
+                )
+            )
         if keep_scalar:
             return scaler.transform(X), scaler.transform(X_t), scaler
         else:
@@ -367,7 +390,7 @@ def score_to_label(pred_scores, outliers_fraction=0.1):
     check_parameter(outliers_fraction, 0, 1)
 
     threshold = percentile(pred_scores, 100 * (1 - outliers_fraction))
-    pred_labels = (pred_scores > threshold).astype('int')
+    pred_labels = (pred_scores > threshold).astype("int")
     return pred_labels
 
 
@@ -435,9 +458,10 @@ def get_label_n(y, y_pred, n=None):
         outliers_fraction = np.count_nonzero(y) / y_len
 
     threshold = percentile(y_pred, 100 * (1 - outliers_fraction))
-    y_pred = (y_pred > threshold).astype('int')
+    y_pred = (y_pred > threshold).astype("int")
 
     return y_pred
+
 
 def get_intersection(lst1, lst2):
     """get the overlapping between two lists
@@ -473,7 +497,8 @@ def get_list_diff(li1, li2):
     # if isinstance(li2, (np.ndarray, np.generic)):
     #     li1 = li1.tolist()
 
-    return (list(set(li1) - set(li2)))
+    return list(set(li1) - set(li2))
+
 
 def get_diff_elements(li1, li2):
     """get the elements in li1 but not li2, and vice versa
@@ -493,9 +518,10 @@ def get_diff_elements(li1, li2):
     # if isinstance(li2, (np.ndarray, np.generic)):
     #     li1 = li1.tolist()
 
-    return (list(set(li1) - set(li2)) + list(set(li2) - set(li1)))
+    return list(set(li1) - set(li2)) + list(set(li2) - set(li1))
 
-def argmaxn(value_list, n, order='desc'):
+
+def argmaxn(value_list, n, order="desc"):
     """Return the index of top n elements in the list
     if order is set to 'desc', otherwise return the index of n smallest ones.
     Parameters
@@ -518,24 +544,23 @@ def argmaxn(value_list, n, order='desc'):
     length = len(value_list)
 
     # validate the choice of n
-    check_parameter(n, 1, length, include_left=True, include_right=True,
-                    param_name='n')
+    check_parameter(n, 1, length, include_left=True, include_right=True, param_name="n")
 
     # for the smallest n, flip the value
-    if order != 'desc':
+    if order != "desc":
         n = length - n
 
     value_sorted = np.partition(value_list, length - n)
     threshold = value_sorted[int(length - n)]
 
-    if order == 'desc':
+    if order == "desc":
         return np.where(np.greater_equal(value_list, threshold))[0]
     else:  # return the index of n smallest elements
         return np.where(np.less(value_list, threshold))[0]
 
 
-def invert_order(scores, method='multiplication'):
-    """ Invert the order of a list of values. The smallest value becomes
+def invert_order(scores, method="multiplication"):
+    """Invert the order of a list of values. The smallest value becomes
     the largest in the inverted list. This is useful while combining
     multiple detectors since their score order could be different.
     Parameters
@@ -561,15 +586,15 @@ def invert_order(scores, method='multiplication'):
 
     scores = column_or_1d(scores)
 
-    if method == 'multiplication':
+    if method == "multiplication":
         return scores.ravel() * -1
 
-    if method == 'subtraction':
+    if method == "subtraction":
         return (scores.max() - scores).ravel()
 
 
 def _get_sklearn_version():  # pragma: no cover
-    """ Utility function to decide the version of sklearn.
+    """Utility function to decide the version of sklearn.
     PyOD will result in different behaviors with different sklearn version
     Returns
     -------
@@ -577,15 +602,17 @@ def _get_sklearn_version():  # pragma: no cover
     """
 
     sklearn_version = str(sklearn.__version__)
-    if int(sklearn_version.split(".")[1]) < 19 or int(
-            sklearn_version.split(".")[1]) > 23:
+    if (
+        int(sklearn_version.split(".")[1]) < 19
+        or int(sklearn_version.split(".")[1]) > 23
+    ):
         raise ValueError("Sklearn version error")
 
     return int(sklearn_version.split(".")[1])
 
 
 def _sklearn_version_21():  # pragma: no cover
-    """ Utility function to decide the version of sklearn
+    """Utility function to decide the version of sklearn
     In sklearn 21.0, LOF is changed. Specifically, _decision_function
     is replaced by _score_samples
     Returns
@@ -600,9 +627,10 @@ def _sklearn_version_21():  # pragma: no cover
         return False
 
 
-def generate_bagging_indices(random_state, bootstrap_features, n_features,
-                             min_features, max_features):
-    """ Randomly draw feature indices. Internal use only.
+def generate_bagging_indices(
+    random_state, bootstrap_features, n_features, min_features, max_features
+):
+    """Randomly draw feature indices. Internal use only.
     Modified from sklearn/ensemble/bagging.py
     Parameters
     ----------
@@ -630,14 +658,15 @@ def generate_bagging_indices(random_state, bootstrap_features, n_features,
     random_n_features = random_state.randint(min_features, max_features)
 
     # Draw indices
-    feature_indices = generate_indices(random_state, bootstrap_features,
-                                       n_features, random_n_features)
+    feature_indices = generate_indices(
+        random_state, bootstrap_features, n_features, random_n_features
+    )
 
     return feature_indices
 
 
 def generate_indices(random_state, bootstrap, n_population, n_samples):
-    """ Draw randomly sampled indices. Internal use only.
+    """Draw randomly sampled indices. Internal use only.
     See sklearn/ensemble/bagging.py
     Parameters
     ----------
@@ -660,8 +689,9 @@ def generate_indices(random_state, bootstrap, n_population, n_samples):
     if bootstrap:
         indices = random_state.randint(0, n_population, n_samples)
     else:
-        indices = sample_without_replacement(n_population, n_samples,
-                                             random_state=random_state)
+        indices = sample_without_replacement(
+            n_population, n_samples, random_state=random_state
+        )
 
     return indices
 
@@ -670,18 +700,16 @@ def get_list_anomaly(labels):
     results = []
     start = 0
     anom = False
-    for i,val in enumerate(labels):
+    for i, val in enumerate(labels):
         if val == 1:
             anom = True
         else:
             if anom:
-                results.append(i-start)
+                results.append(i - start)
                 anom = False
         if not anom:
             start = i
     return results
-            
-            
 
 
 # try:
@@ -689,30 +717,34 @@ def get_list_anomaly(labels):
 # except:
 #     warnings.warn("No igraph interface for plotting trees")
 
-def EuclideanDist(x,y):
+
+def EuclideanDist(x, y):
     return np.sqrt(np.sum((x - y) ** 2))
 
+
 def dist2set(x, X):
-    l=len(X)
-    ldist=[]
+    l = len(X)
+    ldist = []
     for i in range(l):
-        ldist.append(EuclideanDist(x,X[i]))
+        ldist.append(EuclideanDist(x, X[i]))
     return ldist
 
-def c_factor(n) :
-    if(n<2):
-        n=2
-    return 2.0*(np.log(n-1)+0.5772156649) - (2.0*(n-1.)/(n*1.0))
+
+def c_factor(n):
+    if n < 2:
+        n = 2
+    return 2.0 * (np.log(n - 1) + 0.5772156649) - (2.0 * (n - 1.0) / (n * 1.0))
 
 
-def all_branches(node, current=[], branches = None):
-    current = current[:node.e]
-    if branches is None: branches = []
-    if node.ntype == 'inNode':
-        current.append('L')
+def all_branches(node, current=[], branches=None):
+    current = current[: node.e]
+    if branches is None:
+        branches = []
+    if node.ntype == "inNode":
+        current.append("L")
         all_branches(node.left, current=current, branches=branches)
         current = current[:-1]
-        current.append('R')
+        current.append("R")
         all_branches(node.right, current=current, branches=branches)
     else:
         branches.append(current)
@@ -722,26 +754,28 @@ def all_branches(node, current=[], branches = None):
 def branch2num(branch, init_root=0):
     num = [init_root]
     for b in branch:
-        if b == 'L':
+        if b == "L":
             num.append(num[-1] * 2 + 1)
-        if b == 'R':
+        if b == "R":
             num.append(num[-1] * 2 + 2)
     return num
 
-def gen_graph(branches, g = None, init_root = 0, pre = ''):
+
+def gen_graph(branches, g=None, init_root=0, pre=""):
     num_branches = [branch2num(i, init_root) for i in branches]
     all_nodes = [j for branch in num_branches for j in branch]
     all_nodes = np.unique(all_nodes)
     all_nodes = all_nodes.tolist()
     if g is None:
-        g=ig.Graph()
-    for k in all_nodes : g.add_vertex(pre+str(k))
-    t=[]
+        g = ig.Graph()
+    for k in all_nodes:
+        g.add_vertex(pre + str(k))
+    t = []
     for j in range(len(branches)):
         branch = branch2num(branches[j], init_root)
-        for i in range(len(branch)-1):
-            pair = [branch[i],branch[i+1]]
+        for i in range(len(branch) - 1):
+            pair = [branch[i], branch[i + 1]]
             if pair not in t:
                 t.append(pair)
-                g.add_edge(pre+str(branch[i]),pre+str(branch[i+1]))
-    return g,max(all_nodes)
+                g.add_edge(pre + str(branch[i]), pre + str(branch[i + 1]))
+    return g, max(all_nodes)

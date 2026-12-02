@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-""" A collection of statistical models
+"""A collection of statistical models
 code copied from pyod documentation https://github.com/yzhao062/pyod/blob/master/pyod/utils/stat_models.py
 """
 # Author: Yue Zhao <zhaoy@cmu.edu>
@@ -9,9 +9,11 @@ from __future__ import division
 from __future__ import print_function
 
 import numpy as np
+
 # from numba import njit
 from scipy.stats import pearsonr
 from sklearn.utils.validation import check_array
+
 # noinspection PyProtectedMember
 from sklearn.utils.validation import check_consistent_length
 
@@ -40,9 +42,10 @@ def pairwise_distances_no_broadcast(X, Y):
     Y = check_array(Y)
 
     if X.shape[0] != Y.shape[0] or X.shape[1] != Y.shape[1]:
-        raise ValueError("pairwise_distances_no_broadcast function receive"
-                         "matrix with different shapes {0} and {1}".format(
-            X.shape, Y.shape))
+        raise ValueError(
+            "pairwise_distances_no_broadcast function receive"
+            "matrix with different shapes {0} and {1}".format(X.shape, Y.shape)
+        )
     return _pairwise_distances_no_broadcast_helper(X, Y)
 
 

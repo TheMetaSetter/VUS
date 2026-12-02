@@ -1,5 +1,4 @@
-"""IsolationForest Outlier Detector. Implemented on scikit-learn library.
-"""
+"""IsolationForest Outlier Detector. Implemented on scikit-learn library."""
 # Author: Yinchen Wu <Yinchen@uchicago.edu>
 
 from __future__ import division
@@ -50,7 +49,7 @@ class IForest(DetectorB):
         If RandomState instance, random_state is the random number generator;
         If None, the random number generator is the RandomState instance used
         by `np.random`.
-    
+
     Attributes
     ----------
     decision_scores_ : numpy array of shape (n_samples,)
@@ -76,15 +75,17 @@ class IForest(DetectorB):
         ``threshold_`` on ``decision_scores_``.
     """
 
-    def __init__(self, n_estimators=100,
-                 max_samples="auto",
-                 contamination=0.1,
-                 max_features=1.,
-                 bootstrap=False,
-                 n_jobs=1,
-                 random_state=None,
-                 verbose=0):
-                
+    def __init__(
+        self,
+        n_estimators=100,
+        max_samples="auto",
+        contamination=0.1,
+        max_features=1.0,
+        bootstrap=False,
+        n_jobs=1,
+        random_state=None,
+        verbose=0,
+    ):
         self.contamination = contamination
         self.n_estimators = n_estimators
         self.max_samples = max_samples
@@ -93,40 +94,41 @@ class IForest(DetectorB):
         self.n_jobs = n_jobs
         self.random_state = random_state
         self.verbose = verbose
-        self.model_name = 'IForest'
+        self.model_name = "IForest"
 
     def fit(self, X, y=None):
         """Fit detector. y is ignored in unsupervised methods.
-        
+
         Parameters
         ----------
         X : numpy array of shape (n_samples, n_features)
             The input samples (time series length). n_features corresponds to the subsequence length.
         y : Ignored
             Not used, present for API consistency by convention.
-        
+
         Returns
         -------
         self : object
             Fitted estimator.
         """
         # validate inputs X and y (optional)
-        try: 
+        try:
             X = check_array(X)
         except:
             X = X.reshape(-1, 1)
-        
-        X = check_array(X)
-            
-        self.detector_ = IsolationForest(n_estimators=self.n_estimators,
-                                            max_samples=self.max_samples,
-                                            contamination=self.contamination,
-                                            max_features=self.max_features,
-                                            bootstrap=self.bootstrap,
-                                            n_jobs=self.n_jobs,
-                                            random_state=self.random_state,
-                                            verbose=self.verbose)
 
+        X = check_array(X)
+
+        self.detector_ = IsolationForest(
+            n_estimators=self.n_estimators,
+            max_samples=self.max_samples,
+            contamination=self.contamination,
+            max_features=self.max_features,
+            bootstrap=self.bootstrap,
+            n_jobs=self.n_jobs,
+            random_state=self.random_state,
+            verbose=self.verbose,
+        )
 
         self.detector_.fit(X=X, y=None, sample_weight=None)
 
@@ -139,23 +141,21 @@ class IForest(DetectorB):
         The anomaly score of an input sample is computed based on different
         detector algorithms. For consistency, outliers are assigned with
         larger anomaly scores.
-        
+
         Parameters
         ----------
         X : numpy array of shape (n_samples, n_features)
             The training input samples. Sparse matrices are accepted only
             if they are supported by the base estimator.
-        
+
         Returns
         -------
         anomaly_scores : numpy array of shape (n_samples,)
             The anomaly score of the input samples.
         """
-        check_is_fitted(self, ['decision_scores_', 'threshold_', 'labels_'])
+        check_is_fitted(self, ["decision_scores_", "threshold_", "labels_"])
         # invert outlier scores. Outliers comes with higher outlier scores
         return invert_order(self.detector_.decision_function(X))
-
-
 
     def estimators_(self):
         """The collection of fitted sub-estimators.
@@ -164,7 +164,6 @@ class IForest(DetectorB):
         :meta private:
         """
         return self.detector_.estimators_
-
 
     def estimators_samples_(self):
         """The subset of drawn samples (i.e., the in-bag samples) for

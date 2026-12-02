@@ -1,5 +1,4 @@
-"""Classes of feature mapping for model type B
-"""
+"""Classes of feature mapping for model type B"""
 # Author: Yinchen Wu <yinchen@uchicago.edu>
 
 import numpy as np
@@ -11,24 +10,24 @@ from builtins import range
 class Window:
     """
     Construct a pandas DataFrame of shape (n_samples-m,m) corresponding to all consecutive subsequences in the time series
-    
+
     Parameters
     ----------
     window : int
         Subsequence length.
-    """  
+    """
 
-    def __init__(self,  window = 100):
+    def __init__(self, window=100):
         self.window = window
-    
+
     def convert(self, X):
         """Convert the time series X into a pandas DataFrame of shape (n_samples-m,m) corresponding to all consecutive subsequences in the time series.
-        
+
         Parameters
         ----------
         X : numpy array of shape (n_samples, )
             The time series to be transformed.
-        
+
         Returns
         -------
         df : pandas DataFrame
@@ -43,7 +42,6 @@ class Window:
         else:
             for i in range(n):
                 L.append(X.shift(i))
-            df = pd.concat(L, axis = 1)
-            df = df.iloc[n-1:]
+            df = pd.concat(L, axis=1)
+            df = df.iloc[n - 1 :]
         return df
-

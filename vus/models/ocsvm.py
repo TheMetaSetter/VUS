@@ -1,5 +1,4 @@
-"""One-class SVM detector. Implemented on scikit-learn library.
-"""
+"""One-class SVM detector. Implemented on scikit-learn library."""
 # Author: Yue Zhao <zhaoy@cmu.edu>
 # License: BSD 2 clause
 
@@ -17,7 +16,7 @@ from .detectorB import DetectorB
 
 class OCSVM(DetectorB):
     """Wrapper of scikit-learn one-class SVM Class with more functionalities.
-    
+
     Parameters
     ----------
     kernel : string, optional, default='rbf'
@@ -56,7 +55,7 @@ class OCSVM(DetectorB):
         The amount of contamination of the data set, i.e.
         the proportion of outliers in the data set. Used when fitting to
         define the threshold on the decision function.
-    
+
     Attributes
     ----------
     decision_scores_ : numpy array of shape (n_samples,)
@@ -87,9 +86,20 @@ class OCSVM(DetectorB):
         ``threshold_`` on ``decision_scores_``.
     """
 
-    def __init__(self, kernel='rbf', degree=3, gamma='auto', coef0=0.0,
-                 tol=1e-3, nu=0.5, shrinking=True, cache_size=200,
-                 verbose=False, max_iter=-1, contamination=0.1):
+    def __init__(
+        self,
+        kernel="rbf",
+        degree=3,
+        gamma="auto",
+        coef0=0.0,
+        tol=1e-3,
+        nu=0.5,
+        shrinking=True,
+        cache_size=200,
+        verbose=False,
+        max_iter=-1,
+        contamination=0.1,
+    ):
         super(OCSVM, self).__init__(contamination=contamination)
         self.kernel = kernel
         self.degree = degree
@@ -101,11 +111,11 @@ class OCSVM(DetectorB):
         self.cache_size = cache_size
         self.verbose = verbose
         self.max_iter = max_iter
-        self.model_name = 'OCSVM'
+        self.model_name = "OCSVM"
 
     def fit(self, X_train, X_test, y=None, sample_weight=None, **params):
         """Fit detector. y is ignored in unsupervised methods.
-        
+
         Parameters
         ----------
         X : numpy array of shape (n_samples, n_features)
@@ -115,35 +125,34 @@ class OCSVM(DetectorB):
         sample_weight : array-like, shape (n_samples,)
             Per-sample weights. Rescale C per sample. Higher weights
             force the classifier to put more emphasis on these points.
-        
+
         Returns
         -------
         self : object
             Fitted estimator.
         """
-        try: 
+        try:
             X_train = check_array(X_train)
         except:
             X_train = X_train.reshape(-1, 1)
             X_train = check_array(X_train)
 
-
-        self.detector_ = OneClassSVM(kernel=self.kernel,
-                                     degree=self.degree,
-                                     gamma=self.gamma,
-                                     coef0=self.coef0,
-                                     tol=self.tol,
-                                     nu=self.nu,
-                                     shrinking=self.shrinking,
-                                     cache_size=self.cache_size,
-                                     verbose=self.verbose,
-                                     max_iter=self.max_iter)
-        self.detector_.fit(X=X_train, sample_weight=sample_weight,
-                           **params)
+        self.detector_ = OneClassSVM(
+            kernel=self.kernel,
+            degree=self.degree,
+            gamma=self.gamma,
+            coef0=self.coef0,
+            tol=self.tol,
+            nu=self.nu,
+            shrinking=self.shrinking,
+            cache_size=self.cache_size,
+            verbose=self.verbose,
+            max_iter=self.max_iter,
+        )
+        self.detector_.fit(X=X_train, sample_weight=sample_weight, **params)
 
         # invert decision_scores_. Outliers comes with higher outlier scores
-        self.decision_scores_ = invert_order(
-            self.detector_.decision_function(X_test))
+        self.decision_scores_ = invert_order(self.detector_.decision_function(X_test))
         return self
 
     def decision_function(self, X):
@@ -151,19 +160,19 @@ class OCSVM(DetectorB):
         The anomaly score of an input sample is computed based on different
         detector algorithms. For consistency, outliers are assigned with
         larger anomaly scores.
-        
+
         Parameters
         ----------
         X : numpy array of shape (n_samples, n_features)
             The training input samples. Sparse matrices are accepted only
             if they are supported by the base estimator.
-        
+
         Returns
         -------
         anomaly_scores : numpy array of shape (n_samples,)
             The anomaly score of the input samples.
         """
-        check_is_fitted(self, ['decision_scores_', 'threshold_', 'labels_'])
+        check_is_fitted(self, ["decision_scores_", "threshold_", "labels_"])
         # Invert outlier scores. Outliers comes with higher outlier scores
         return invert_order(self.detector_.decision_function(X))
 
@@ -208,7 +217,7 @@ class OCSVM(DetectorB):
 
     @property
     def intercept_(self):
-        """ Constant in the decision function.
+        """Constant in the decision function.
         Decorator for scikit-learn One class SVM attributes.
 
         :meta private:

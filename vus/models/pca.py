@@ -1,5 +1,4 @@
-"""PCA class modifed over from PYOD package
-"""
+"""PCA class modifed over from PYOD package"""
 
 from __future__ import division
 from __future__ import print_function
@@ -75,7 +74,7 @@ class PCA(DetectorB):
         If True, perform standardization first to convert
         data to zero mean and unit variance.
         See http://scikit-learn.org/stable/auto_examples/preprocessing/plot_scaling_importance.html
-    
+
     Attributes
     ----------
     decision_scores_ : numpy array of shape (n_samples,)
@@ -125,11 +124,20 @@ class PCA(DetectorB):
         ``threshold_`` on ``decision_scores_``.
     """
 
-    def __init__(self, n_components=None, n_selected_components=None,
-                 contamination=0.1, copy=True, whiten=False, svd_solver='auto',
-                 tol=0.0, iterated_power='auto', random_state=None,
-                 weighted=True, standardization=True):
-
+    def __init__(
+        self,
+        n_components=None,
+        n_selected_components=None,
+        contamination=0.1,
+        copy=True,
+        whiten=False,
+        svd_solver="auto",
+        tol=0.0,
+        iterated_power="auto",
+        random_state=None,
+        weighted=True,
+        standardization=True,
+    ):
         super(PCA, self).__init__(contamination=contamination)
         self.n_components = n_components
         self.n_selected_components = n_selected_components
@@ -141,25 +149,25 @@ class PCA(DetectorB):
         self.random_state = random_state
         self.weighted = weighted
         self.standardization = standardization
-        self.model_name = 'PCA'
+        self.model_name = "PCA"
 
     # noinspection PyIncorrectDocstring
     def fit(self, X, y=None):
         """Fit detector. y is ignored in unsupervised methods.
-        
+
         Parameters
         ----------
         X : numpy array of shape (n_samples, n_features)
             The input samples (time series length). n_features corresponds to the subsequence length.
         y : Ignored
             Not used, present for API consistency by convention.
-        
+
         Returns
         -------
         self : object
             Fitted estimator.
         """
-        try: 
+        try:
             X = check_array(X)
         except:
             X = X.reshape(-1, 1)
@@ -172,13 +180,15 @@ class PCA(DetectorB):
         if self.standardization:
             X, self.scaler_ = standardizer(X, keep_scalar=True)
 
-        self.detector_ = sklearn_PCA(n_components=self.n_components,
-                                     copy=self.copy,
-                                     whiten=self.whiten,
-                                     svd_solver=self.svd_solver,
-                                     tol=self.tol,
-                                     iterated_power=self.iterated_power,
-                                     random_state=self.random_state)
+        self.detector_ = sklearn_PCA(
+            n_components=self.n_components,
+            copy=self.copy,
+            whiten=self.whiten,
+            svd_solver=self.svd_solver,
+            tol=self.tol,
+            iterated_power=self.iterated_power,
+            random_state=self.random_state,
+        )
         self.detector_.fit(X=X, y=y)
 
         # copy the attributes from the sklearn PCA object
@@ -190,12 +200,21 @@ class PCA(DetectorB):
             self.n_selected_components_ = self.n_components_
         else:
             self.n_selected_components_ = self.n_selected_components
-        check_parameter(self.n_selected_components_, 1, self.n_components_,
-                        include_left=True, include_right=True,
-                        param_name='n_selected_components_')
+        check_parameter(
+            self.n_selected_components_,
+            1,
+            self.n_components_,
+            include_left=True,
+            include_right=True,
+            param_name="n_selected_components_",
+        )
 
         # use eigenvalues as the weights of eigenvectors
-        self.w_components_ = np.ones([self.n_components_, ])
+        self.w_components_ = np.ones(
+            [
+                self.n_components_,
+            ]
+        )
         if self.weighted:
             self.w_components_ = self.detector_.explained_variance_ratio_
 
@@ -206,13 +225,15 @@ class PCA(DetectorB):
         # are used since they better reflect the variance change
 
         self.selected_components_ = self.components_[
-                                    -1 * self.n_selected_components_:, :]
+            -1 * self.n_selected_components_ :, :
+        ]
         self.selected_w_components_ = self.w_components_[
-                                      -1 * self.n_selected_components_:]
+            -1 * self.n_selected_components_ :
+        ]
 
         self.decision_scores_ = np.sum(
-            cdist(X, self.selected_components_) / self.selected_w_components_,
-            axis=1).ravel()
+            cdist(X, self.selected_components_) / self.selected_w_components_, axis=1
+        ).ravel()
 
         return self
 
@@ -221,27 +242,27 @@ class PCA(DetectorB):
         The anomaly score of an input sample is computed based on different
         detector algorithms. For consistency, outliers are assigned with
         larger anomaly scores.
-        
+
         Parameters
         ----------
         X : numpy array of shape (n_samples, n_features)
             The training input samples. Sparse matrices are accepted only
             if they are supported by the base estimator.
-        
+
         Returns
         -------
         anomaly_scores : numpy array of shape (n_samples,)
             The anomaly score of the input samples.
         """
-        check_is_fitted(self, ['components_', 'w_components_'])
+        check_is_fitted(self, ["components_", "w_components_"])
 
         X = check_array(X)
         if self.standardization:
             X = self.scaler_.transform(X)
 
         return np.sum(
-            cdist(X, self.selected_components_) / self.selected_w_components_,
-            axis=1).ravel()
+            cdist(X, self.selected_components_) / self.selected_w_components_, axis=1
+        ).ravel()
 
     @property
     def explained_variance_(self):

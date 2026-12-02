@@ -13,7 +13,7 @@ from .detectorB import DetectorB
 
 class HBOS(DetectorB):
     """Histogram- based outlier detection (HBOS) implementation
-    
+
     Parameters
     ----------
     n_bins : int, optional (default=10)
@@ -27,7 +27,7 @@ class HBOS(DetectorB):
         The amount of contamination of the data set,
         i.e. the proportion of outliers in the data set. Used when fitting to
         define the threshold on the decision function.
-    
+
     Attributes
     ----------
     decision_scores_ : numpy array of shape (n_samples,)
@@ -54,27 +54,27 @@ class HBOS(DetectorB):
         self.n_bins = n_bins
         self.alpha = alpha
         self.tol = tol
-        self.model_name = 'HBOS'
+        self.model_name = "HBOS"
 
-        check_parameter(alpha, 0, 1, param_name='alpha')
-        check_parameter(tol, 0, 1, param_name='tol')
+        check_parameter(alpha, 0, 1, param_name="alpha")
+        check_parameter(tol, 0, 1, param_name="tol")
 
     def fit(self, X, y=None):
         """Fit detector. y is ignored in unsupervised methods.
-        
+
         Parameters
         ----------
         X : numpy array of shape (n_samples, n_features)
             The input samples (time series length). n_features corresponds to the subsequence length.
         y : Ignored
             Not used, present for API consistency by convention.
-        
+
         Returns
         -------
         self : object
             Fitted estimator.
         """
-        try: 
+        try:
             X = check_array(X)
         except:
             X = X.reshape(-1, 1)
@@ -88,16 +88,17 @@ class HBOS(DetectorB):
 
         # build the histograms for all dimensions
         for i in range(n_features):
-            self.hist_[:, i], self.bin_edges_[:, i] = \
-                np.histogram(X[:, i], bins=self.n_bins, density=True)
+            self.hist_[:, i], self.bin_edges_[:, i] = np.histogram(
+                X[:, i], bins=self.n_bins, density=True
+            )
             # the sum of (width * height) should equal to 1
-            assert (np.isclose(1, np.sum(
-                self.hist_[:, i] * np.diff(self.bin_edges_[:, i])), atol=0.1))
+            assert np.isclose(
+                1, np.sum(self.hist_[:, i] * np.diff(self.bin_edges_[:, i])), atol=0.1
+            )
 
-        outlier_scores = _calculate_outlier_scores(X, self.bin_edges_,
-                                                   self.hist_,
-                                                   self.n_bins,
-                                                   self.alpha, self.tol)
+        outlier_scores = _calculate_outlier_scores(
+            X, self.bin_edges_, self.hist_, self.n_bins, self.alpha, self.tol
+        )
 
         # invert decision_scores_. Outliers comes with higher outlier scores
         self.decision_scores_ = invert_order(np.sum(outlier_scores, axis=1))
@@ -108,35 +109,35 @@ class HBOS(DetectorB):
         The anomaly score of an input sample is computed based on different
         detector algorithms. For consistency, outliers are assigned with
         larger anomaly scores.
-        
+
         Parameters
         ----------
         X : numpy array of shape (n_samples, n_features)
             The training input samples. Sparse matrices are accepted only
             if they are supported by the base estimator.
-        
+
         Returns
         -------
         anomaly_scores : numpy array of shape (n_samples,)
             The anomaly score of the input samples.
         """
-        check_is_fitted(self, ['hist_', 'bin_edges_'])
+        check_is_fitted(self, ["hist_", "bin_edges_"])
         X = check_array(X)
 
-        outlier_scores = _calculate_outlier_scores(X, self.bin_edges_,
-                                                   self.hist_,
-                                                   self.n_bins,
-                                                   self.alpha, self.tol)
+        outlier_scores = _calculate_outlier_scores(
+            X, self.bin_edges_, self.hist_, self.n_bins, self.alpha, self.tol
+        )
         return invert_order(np.sum(outlier_scores, axis=1))
 
 
-def _calculate_outlier_scores(X, bin_edges, hist, n_bins, alpha,
-                              tol):  # pragma: no cover
+def _calculate_outlier_scores(
+    X, bin_edges, hist, n_bins, alpha, tol
+):  # pragma: no cover
     """The internal function to calculate the outlier scores based on
     the bins and histograms constructed with the training data. The program
     is optimized through numba. It is excluded from coverage test for
     eliminating the redundancy.
-    
+
     Parameters
     ----------
     X : numpy array of shape (n_samples, n_features)
@@ -152,7 +153,7 @@ def _calculate_outlier_scores(X, bin_edges, hist, n_bins, alpha,
     tol : float in (0, 1), optional (default=0.1)
         The parameter to decide the flexibility while dealing
         the samples falling outside the bins.
-    
+
     Returns
     -------
     outlier_scores : numpy array of shape (n_samples, n_features)
@@ -163,7 +164,6 @@ def _calculate_outlier_scores(X, bin_edges, hist, n_bins, alpha,
     outlier_scores = np.zeros(shape=(n_samples, n_features))
 
     for i in range(n_features):
-
         # Find the indices of the bins to which each value belongs.
         # See documentation for np.digitize since it is tricky
         # >>> x = np.array([0.2, 6.4, 3.0, 1.6, -1, 100, 10])
@@ -178,7 +178,6 @@ def _calculate_outlier_scores(X, bin_edges, hist, n_bins, alpha,
         out_score_i = np.log2(hist[:, i] + alpha)
 
         for j in range(n_samples):
-
             # If the sample does not belong to any bins
             # bin_ind == 0 (fall outside since it is too small)
             if bin_inds[j] == 0:

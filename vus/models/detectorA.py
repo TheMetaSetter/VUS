@@ -6,9 +6,9 @@ from collections import defaultdict
 
 from ..utils.utility import _get_sklearn_version
 
-#if _get_sklearn_version() > 20:
+# if _get_sklearn_version() > 20:
 from inspect import signature
-#else:
+# else:
 #    from sklearn.externals.funcsigs import signature
 
 import abc
@@ -32,7 +32,7 @@ class DetectorA(object):
         The proportion of anomolies of the data set,
         Used for defining the threshold on the decision function.
     window: int, optional (default = 20)
-        The length of the window to detect the given anomolies 
+        The length of the window to detect the given anomolies
     Attributes
     ----------
     decision_scores_ : numpy array of shape (n_samples,)
@@ -51,11 +51,11 @@ class DetectorA(object):
     """
 
     @abc.abstractmethod
-    def __init__(self, contamination=0.1, window = 75):
-
-        if not (0. < contamination <= 0.55):
-            raise ValueError("contamination must be in (0, 0.55], "
-                             "got: %f" % contamination)
+    def __init__(self, contamination=0.1, window=75):
+        if not (0.0 < contamination <= 0.55):
+            raise ValueError(
+                "contamination must be in (0, 0.55], got: %f" % contamination
+            )
 
         self.contamination = contamination
 
@@ -77,7 +77,7 @@ class DetectorA(object):
         pass
 
     @abc.abstractmethod
-    def decision_function(self, X, measure = None):
+    def decision_function(self, X, measure=None):
         """Predict raw anomaly scores of X using the fitted detector and distance measure
         The anomaly score of an input sample is computed based on the fitted
         detector. For consistency, outliers are assigned with
@@ -87,8 +87,8 @@ class DetectorA(object):
         X : numpy array of shape (n_samples, n_features)
             The input samples. Sparse matrices are accepted only
             if they are supported by the base estimator.
-        measre : function class that maps two 1d numpy array to integer. 
-            Using euclidean measure if not specified. 
+        measre : function class that maps two 1d numpy array to integer.
+            Using euclidean measure if not specified.
         Returns
         -------
         anomaly_scores : numpy array of shape (n_samples,)
@@ -110,12 +110,12 @@ class DetectorA(object):
             fitted model. 0 stands for inliers and 1 for outliers.
         """
 
-        check_is_fitted(self, ['decision_scores_', 'threshold_', 'labels_'])
+        check_is_fitted(self, ["decision_scores_", "threshold_", "labels_"])
 
         pred_score = self.decision_function(X)
-        return (pred_score > self.threshold_).astype('int').ravel()
+        return (pred_score > self.threshold_).astype("int").ravel()
 
-    def predict_proba(self, method='linear'):
+    def predict_proba(self, method="linear"):
         """Predict the probability of a sample being outlier. Two approaches
         are possible:
         1. simply use Min-max conversion to linearly transform the outlier
@@ -138,30 +138,29 @@ class DetectorA(object):
             in [0,1].
         """
 
-        check_is_fitted(self, ['decision_scores_', 'threshold_', 'labels_'])
+        check_is_fitted(self, ["decision_scores_", "threshold_", "labels_"])
         train_scores = self.train_decision_scores_
 
         test_scores = self.decision_scores_
 
         probs = np.zeros([self.n_train_, int(self._classes)])
-        if method == 'linear':
+        if method == "linear":
             scaler = MinMaxScaler().fit(train_scores.reshape(-1, 1))
-            probs[:, 1] = scaler.transform(
-                test_scores.reshape(-1, 1)).ravel().clip(0, 1)
+            probs[:, 1] = (
+                scaler.transform(test_scores.reshape(-1, 1)).ravel().clip(0, 1)
+            )
             probs[:, 0] = 1 - probs[:, 1]
             return probs
 
-        elif method == 'unify':
+        elif method == "unify":
             # turn output into probability
-            pre_erf_score = (test_scores - self._mu) / (
-                    self._sigma * np.sqrt(2))
+            pre_erf_score = (test_scores - self._mu) / (self._sigma * np.sqrt(2))
             erf_score = erf(pre_erf_score)
             probs[:, 1] = erf_score.clip(0, 1).ravel()
             probs[:, 0] = 1 - probs[:, 1]
             return probs
         else:
-            raise ValueError(method,
-                             'is not a valid probability conversion method')
+            raise ValueError(method, "is not a valid probability conversion method")
 
     def _predict_rank(self, normalized=False):
         """Predict the outlyingness rank of a sample by a fitted model. The
@@ -178,7 +177,7 @@ class DetectorA(object):
             Outlying rank of a sample according to the training data.
         """
 
-        check_is_fitted(self, ['decision_scores_'])
+        check_is_fitted(self, ["decision_scores_"])
 
         train_scores = self.train_decision_scores_
 
@@ -191,8 +190,6 @@ class DetectorA(object):
             # return normalized ranks
             ranks = ranks / ranks.max()
         return ranks
-
- 
 
     def _set_n_classes(self, y):
         """Set the number of classes if `y` is presented, which is not
@@ -210,11 +207,9 @@ class DetectorA(object):
         if y is not None:
             check_classification_targets(y)
             self._classes = len(np.unique(y))
-            warnings.warn(
-                "y should not be presented in unsupervised learning.")
+            warnings.warn("y should not be presented in unsupervised learning.")
         return self
 
-    
     def _process_decision_scores(self):
         """Internal function to calculate key attributes:
         - threshold_: used to decide the binary label
@@ -224,10 +219,10 @@ class DetectorA(object):
         self
         """
 
-        self.threshold_ = percentile(self.decision_scores_,
-                                     100 * (1 - self.contamination))
-        self.labels_ = (self.decision_scores_ > self.threshold_).astype(
-            'int').ravel()
+        self.threshold_ = percentile(
+            self.decision_scores_, 100 * (1 - self.contamination)
+        )
+        self.labels_ = (self.decision_scores_ > self.threshold_).astype("int").ravel()
 
         # calculate for predict_proba()
 
@@ -236,7 +231,7 @@ class DetectorA(object):
 
         return self
 
-    def _set_threshold(self, X_train, measure = None):
+    def _set_threshold(self, X_train, measure=None):
         """Internal function to calculate key attributes:
         - threshold_: used to decide the binary label
         - labels_: binary labels of training data
@@ -246,14 +241,14 @@ class DetectorA(object):
         self
         """
         self.fit(X_train)
-        self.decision_function(measure = measure)
+        self.decision_function(measure=measure)
 
         self.train_decision_scores_ = self.decision_scores_
-    
-        self.threshold_ = percentile(self.decision_scores_,
-                                     100 * (1 - self.contamination))
-        self.labels_ = (self.decision_scores_ > self.threshold_).astype(
-            'int').ravel()
+
+        self.threshold_ = percentile(
+            self.decision_scores_, 100 * (1 - self.contamination)
+        )
+        self.labels_ = (self.decision_scores_ > self.threshold_).astype("int").ravel()
 
         # calculate for predict_proba()
 
@@ -261,6 +256,7 @@ class DetectorA(object):
         self._sigma = np.std(self.decision_scores_)
 
         return self
+
     # noinspection PyMethodParameters
     def _get_param_names(cls):
         # noinspection PyPep8
@@ -271,7 +267,7 @@ class DetectorA(object):
 
         # fetch the constructor or the original constructor before
         # deprecation wrapping if any
-        init = getattr(cls.__init__, 'deprecated_original', cls.__init__)
+        init = getattr(cls.__init__, "deprecated_original", cls.__init__)
         if init is object.__init__:
             # No explicit constructor to introspect
             return []
@@ -280,16 +276,20 @@ class DetectorA(object):
         # to represent
         init_signature = signature(init)
         # Consider the constructor parameters excluding 'self'
-        parameters = [p for p in init_signature.parameters.values()
-                      if p.name != 'self' and p.kind != p.VAR_KEYWORD]
+        parameters = [
+            p
+            for p in init_signature.parameters.values()
+            if p.name != "self" and p.kind != p.VAR_KEYWORD
+        ]
         for p in parameters:
             if p.kind == p.VAR_POSITIONAL:
-                raise RuntimeError("scikit-learn estimators should always "
-                                   "specify their parameters in the signature"
-                                   " of their __init__ (no varargs)."
-                                   " %s with constructor %s doesn't "
-                                   " follow this convention."
-                                   % (cls, init_signature))
+                raise RuntimeError(
+                    "scikit-learn estimators should always "
+                    "specify their parameters in the signature"
+                    " of their __init__ (no varargs)."
+                    " %s with constructor %s doesn't "
+                    " follow this convention." % (cls, init_signature)
+                )
         # Extract and sort argument names excluding 'self'
         return sorted([p.name for p in parameters])
 
@@ -326,9 +326,9 @@ class DetectorA(object):
                 warnings.filters.pop(0)
 
             # XXX: should we rather test if instance of estimator?
-            if deep and hasattr(value, 'get_params'):
+            if deep and hasattr(value, "get_params"):
                 deep_items = value.get_params().items()
-                out.update((key + '__' + k, val) for k, val in deep_items)
+                out.update((key + "__" + k, val) for k, val in deep_items)
             out[key] = value
         return out
 
@@ -353,12 +353,13 @@ class DetectorA(object):
 
         nested_params = defaultdict(dict)  # grouped by prefix
         for key, value in params.items():
-            key, delim, sub_key = key.partition('__')
+            key, delim, sub_key = key.partition("__")
             if key not in valid_params:
-                raise ValueError('Invalid parameter %s for estimator %s. '
-                                 'Check the list of available parameters '
-                                 'with `estimator.get_params().keys()`.' %
-                                 (key, self))
+                raise ValueError(
+                    "Invalid parameter %s for estimator %s. "
+                    "Check the list of available parameters "
+                    "with `estimator.get_params().keys()`." % (key, self)
+                )
 
             if delim:
                 nested_params[key][sub_key] = value
@@ -378,5 +379,10 @@ class DetectorA(object):
         """
 
         class_name = self.__class__.__name__
-        return '%s(%s)' % (class_name, _pprint(self.get_params(deep=False),
-                                               offset=len(class_name), ),)
+        return "%s(%s)" % (
+            class_name,
+            _pprint(
+                self.get_params(deep=False),
+                offset=len(class_name),
+            ),
+        )
